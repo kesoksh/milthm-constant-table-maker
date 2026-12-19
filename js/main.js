@@ -2028,6 +2028,23 @@
     reader.readAsText(file);
   }
 
+  // 导出图片健康度计数：file:// 下浏览器禁止脚本读取本地图片字节，
+  // 仓库曲绘会被替换成 1×1 透明像素。这里不再静默吞掉，导出结束后统一汇总提示。
+  const _exportImgIssues = { total: 0, failed: 0 };
+  function resetExportImgIssues() { _exportImgIssues.total = 0; _exportImgIssues.failed = 0; }
+  function exportIssueHint() {
+    const local = location.protocol === 'file:';
+    return local
+      ? 'file:// 下浏览器禁止读取仓库图片，请改用在线版或本地 HTTP 服务导出，或把曲绘拖入图片选择器存为本地图片'
+      : '部分图片加载失败，请检查网络或曲绘文件是否存在';
+  }
+  // 汇总导出结果：有曲绘丢失时给出明确提示与解决办法，而不是只说「导出完成」
+  function exportSummary(base) {
+    if (_exportImgIssues.failed > 0) {
+      return { text: base + '，但 ' + _exportImgIssues.failed + ' 张曲绘未写入：' + exportIssueHint(), type: 'error' };
+    }
+    return { text: base, type: 'success' };
+  }
   function showExportProgress(text) {
     document.getElementById('export-status').textContent = text;
     document.getElementById('export-progress').classList.add('active');
@@ -2050,15 +2067,22 @@
   const EMPTY_PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
   async function inlineImagesAsDataUrls(container) {
     const images = Array.from(container.querySelectorAll('img'));
+    // 返回 { total, failed }：total 为需要异步转码的图片数，failed 为最终被替换为
+    // 1×1 透明像素的失败数（空 src / 已内联的 data: 图不计入）。
+    const counter = { total: 0, failed: 0 };
     const promises = images.map(img => new Promise(resolve => {
       const src = img.getAttribute('src');
       if (!src) { img.setAttribute('src', EMPTY_PIXEL); resolve(); return; }
       if (src.startsWith('data:')) { resolve(); return; }
+      counter.total += 1;
       const test = new Image();
       test.crossOrigin = 'anonymous';
       let settled = false;
+      let counted = false;
       const done = () => { if (!settled) { settled = true; resolve(); } };
-      const timer = setTimeout(() => { img.setAttribute('src', EMPTY_PIXEL); done(); }, 2500);
+      const markFailed = () => { if (!counted) { counted = true; counter.failed += 1; } };
+      // 单图超时放宽到 6000ms，避免慢网大图被误杀
+      const timer = setTimeout(() => { img.setAttribute('src', EMPTY_PIXEL); markFailed(); done(); }, 6000);
       test.onload = () => {
         clearTimeout(timer);
         try {
@@ -2068,13 +2092,17 @@
           const ctx = canvas.getContext('2d');
           ctx.drawImage(test, 0, 0);
           img.setAttribute('src', canvas.toDataURL('image/png'));
-        } catch (e) { img.setAttribute('src', EMPTY_PIXEL); }
+        } catch (e) {
+          img.setAttribute('src', EMPTY_PIXEL);
+          markFailed();
+        }
         done();
       };
-      test.onerror = () => { clearTimeout(timer); img.setAttribute('src', EMPTY_PIXEL); done(); };
+      test.onerror = () => { clearTimeout(timer); img.setAttribute('src', EMPTY_PIXEL); markFailed(); done(); };
       test.src = src;
     }));
     await Promise.all(promises);
+    return counter;
   }
 
   // ===== 导出单页（修复右侧灰边）=====
@@ -2098,10 +2126,14 @@
     // 导出使用【原图】而非缩略图，保证清晰度
     const imgResolver = function (fn) { if (!fn) return ''; return localImages[fn] || resolveAssetUrl(fn); };
     container.innerHTML = Viewer.renderPage(page, state.data, state.jacketMap, imgResolver);
+    // 导出容器位于屏外（-9999px），lazy 图不会触发加载；强制 eager 避免每次导出白等
+    Array.from(container.querySelectorAll('img')).forEach(img => img.setAttribute('loading', 'eager'));
     document.body.appendChild(container);
     try {
       await waitForImages(container, 3000);
-      await inlineImagesAsDataUrls(container);
+      const issues = await inlineImagesAsDataUrls(container);
+      _exportImgIssues.total += issues.total;
+      _exportImgIssues.failed += issues.failed;
       const targetEl = container.querySelector('.page');
       if (!targetEl) { document.body.removeChild(container); return null; }
       // 动态测量实际尺寸（避免依赖硬编码的 420 宽度）
@@ -2139,10 +2171,14 @@
     const idx = state.currentPageIndex;
     if (!state.data.pages[idx]) { toast('当前没有可导出的页面', 'error'); return; }
     const scale = parseInt(document.getElementById('export-scale').value, 10) || 2;
+    resetExportImgIssues();
     showExportProgress('正在导出当前页...');
     try {
       const ok = await exportSinglePage(idx, scale, true);
-      if (ok) toast('当前页导出完成', 'success');
+      if (ok) {
+        const s = exportSummary('当前页导出完成');
+        toast(s.text, s.type);
+      }
       else toast('导出失败', 'error');
     } finally { hideExportProgress(); }
   }
@@ -2150,6 +2186,7 @@
     if (state.data.pages.length === 0) { toast('暂无页面可导出', 'error'); return; }
     const scale = parseInt(document.getElementById('export-scale').value, 10) || 2;
     const total = state.data.pages.length;
+    resetExportImgIssues();
     showExportProgress('正在导出 0/' + total + '...');
     try {
       for (let i = 0; i < total; i++) {
@@ -2157,7 +2194,8 @@
         await exportSinglePage(i, scale, true);
         await new Promise(r => setTimeout(r, 650));
       }
-      toast('全部导出完成 (' + total + ' 页)', 'success');
+      const s = exportSummary('全部导出完成 (' + total + ' 页)');
+      toast(s.text, s.type);
     } finally { hideExportProgress(); }
   }
 
