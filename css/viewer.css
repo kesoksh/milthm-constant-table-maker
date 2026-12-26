@@ -79,7 +79,7 @@
   .viewer-scope .jacket img { width: 100%; height: 100%; object-fit: cover; display: block; }
   /* ============ 难度角标：独立组件（贴在每张曲绘的固定相对位置） ============
      设计基准 = 参考 SVG 的原生尺寸（卡片 68.68 × 44.44），等比缩到高 14px：
-       底板  68.68 × 44.44  圆角 7.3  填充 #242434  外发光 15.55
+       底板  68.68 × 44.44  圆角 7.3  填充 #191A23  外发光 15.55
        竖条  left 11.06 / top 11.06 / 6.88 × 23.02  圆头  竖向渐变
        缩写  font-size 23  左边缘 25.76  墨迹中心 = 卡片垂直中心
      组件先按原生尺寸画出来，最后用 transform: scale(.315) 一次性缩到 14px 高，
@@ -95,8 +95,8 @@
     position: absolute; left: var(--badge-inset); bottom: var(--badge-inset); z-index: 3;
     width: 68.68px; height: 44.44px; margin: 0; padding: 0; border: 0;
     box-sizing: border-box; border-radius: 7.3px;
-    overflow: hidden; background: #242434;
-    box-shadow: 0 0 15.55px rgba(36,36,52,0.4);
+    overflow: hidden; background: #191A23;
+    box-shadow: 0 0 15.55px rgba(25,26,35,0.5);
     transform: scale(var(--badge-scale)); transform-origin: 0 100%;
     font: 400 23px/1 '寒蝉全圆体', 'PingFang SC', 'Microsoft YaHei', sans-serif;
     color: #FFFFFF; letter-spacing: 0; text-align: left; text-indent: 0;
@@ -132,7 +132,7 @@
   .viewer-scope .diff-badge.diff-sk,
   .viewer-scope .diff-badge.diff-cl,
   .viewer-scope .diff-badge.diff-sp {
-    background: #242434;
+    background: #191A23;
   }
   /* 左侧竖直渐变条：五档各自配色（沿用原渐变色，方向改为竖向） */
   .viewer-scope .diff-badge.diff-cb::before { background: linear-gradient(180deg, #6F46B3, #5D70D8); }
