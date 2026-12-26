@@ -779,6 +779,37 @@
   .toast.success { border-color: #2a5a3a; color: #80c0a0; }
   .toast.error { border-color: #5a2a3a; color: #e08090; }
 
+  /* ===== 页脚（底部说明）编辑 ===== */
+  .footer-edit {
+    display: flex; flex-direction: column; gap: 6px;
+    margin-top: 10px; text-align: left;
+  }
+  .footer-field-label {
+    font-size: 11px; font-weight: 600; color: #8a90a0;
+    letter-spacing: 0.3px; margin-top: 6px;
+  }
+  .footer-disc-list {
+    display: flex; flex-direction: column; gap: 6px;
+    max-height: 240px; overflow-y: auto;
+  }
+  .footer-disc-row {
+    display: flex; gap: 6px; align-items: center;
+  }
+  .footer-disc-row input { flex: 1; }
+  .footer-disc-row .mini-btn {
+    flex-shrink: 0; width: 26px; height: 26px;
+    background: #16171f; border: 1px solid #2a2c3a; border-radius: 5px;
+    color: #8890a8; font-size: 14px; font-weight: 700;
+    cursor: pointer; font-family: inherit; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.12s;
+  }
+  .footer-disc-row .mini-btn:hover { background: #3a1f2a; border-color: #5a2a3a; color: #e08090; }
+  #btn-footer-add {
+    align-self: flex-start; font-size: 11px; padding: 5px 12px;
+  }
+
+
   /* 系统开启「减少动态效果」时关闭动画，只保留瞬时状态切换 */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {

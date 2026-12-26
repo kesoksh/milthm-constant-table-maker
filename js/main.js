@@ -1791,6 +1791,57 @@
     setTimeout(() => { input.focus(); input.select(); }, 100);
   }
 
+  // ===== 页脚（底部说明）编辑：credit 一行 + 任意行 disclaimer =====
+  // 读取当前页脚（含默认值回退），供打开弹窗与保存时使用
+  function getFooterData() {
+    return Viewer.getFooter(state.data);
+  }
+  function openFooter() {
+    const f = getFooterData();
+    document.getElementById('footer-credit').value = f.credit;
+    renderFooterDiscList(f.disclaimers);
+    document.getElementById('modal-footer').classList.add('active');
+  }
+  function renderFooterDiscList(disclaimers) {
+    const list = document.getElementById('footer-disc-list');
+    list.innerHTML = '';
+    (disclaimers || []).forEach((text) => {
+      list.appendChild(buildFooterDiscRow(text));
+    });
+  }
+  function buildFooterDiscRow(text) {
+    const row = document.createElement('div');
+    row.className = 'footer-disc-row';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'search';
+    input.value = text || '';
+    input.placeholder = '声明文本…';
+    row.appendChild(input);
+    const del = document.createElement('button');
+    del.className = 'mini-btn danger';
+    del.textContent = '×';
+    del.title = '删除该行';
+    del.onclick = () => { row.remove(); };
+    row.appendChild(del);
+    return row;
+  }
+  function collectFooterFromModal() {
+    const credit = document.getElementById('footer-credit').value;
+    const rows = Array.from(document.querySelectorAll('#footer-disc-list .footer-disc-row input'))
+      .map(input => input.value);
+    return { credit: credit, disclaimers: rows };
+  }
+  function saveFooter() {
+    pushHistory();
+    const f = collectFooterFromModal();
+    state.data.footer = { credit: f.credit, disclaimers: f.disclaimers };
+    invalidatePreview();
+    renderPreview();
+    document.getElementById('modal-footer').classList.remove('active');
+    toast('页脚已更新', 'success');
+  }
+
   function exportJson() {
     const payload = { chartData: state.data, jacketMap: state.jacketMap, localImages: localImages, localThumbs: localThumbs };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -2451,6 +2502,15 @@
     document.getElementById('btn-replace-run').onclick = runReplace;
     document.getElementById('replace-find').addEventListener('input', updateReplaceCount);
     document.getElementById('replace-with').addEventListener('input', updateReplaceCount);
+
+    // ===== 页脚说明 =====
+    document.getElementById('btn-footer').onclick = openFooter;
+    document.getElementById('btn-footer-save').onclick = saveFooter;
+    document.getElementById('btn-footer-cancel').onclick = () => document.getElementById('modal-footer').classList.remove('active');
+    document.getElementById('modal-footer').onclick = function (e) { if (e.target === this) this.classList.remove('active'); };
+    document.getElementById('btn-footer-add').onclick = () => {
+      document.getElementById('footer-disc-list').appendChild(buildFooterDiscRow(''));
+    };
 
     // ===== 从正文套用定数 =====
     document.getElementById('btn-apply-close').onclick = () => document.getElementById('modal-apply').classList.remove('active');

@@ -34,6 +34,26 @@
       if (song.name === 'Psyched Fevereiro') return 'P';
       return '';
     }
+    // 页脚（底部说明）：credit 一行 + 任意行 disclaimer，均可由编辑器修改；
+    // 未在数据中设置时回退到默认文案，保证旧数据也能正常渲染
+    const DEFAULT_FOOTER = {
+      credit: 'Made by KesoKsh. Special thanks: mkzi_nya, xyh5033 and so on.',
+      disclaimers: [
+        '"Milthm Constant Table" is an unofficial project and has no affiliation with Milthm, Morizero, or IteraCoda.',
+        'The images and constant resources come from the Milthm game itself.'
+      ]
+    };
+    function getFooter(chartData) {
+      const f = (chartData && chartData.footer) || {};
+      const credit = (f.credit !== undefined && f.credit !== null) ? String(f.credit) : DEFAULT_FOOTER.credit;
+      let disclaimers;
+      if (Array.isArray(f.disclaimers)) {
+        disclaimers = f.disclaimers.map(function (d) { return String(d); });
+      } else {
+        disclaimers = DEFAULT_FOOTER.disclaimers.slice();
+      }
+      return { credit: credit, disclaimers: disclaimers };
+    }
     function renderPage(page, chartData, jacketMap, imgResolver) {
       if (!page) return '';
       const resolve = (fn) => {
@@ -84,7 +104,7 @@
               const tagText = getSongTag(song);
               const songTag = tagText ? `<div class="song-tag">${esc(tagText)}</div>` : '';
               if (src) {
-                return `<div class="jacket" data-jump="n:${secIdx}:${decIdx}:${songIdx}" title="点击定位到编辑器"><img src="${esc(src)}" alt="${esc(song.name)}" loading="lazy" onerror="this.style.display='none'"><div class="diff-badge ${diffClass}">${esc(song.difficulty)}</div>${songTag}</div>`;
+                return `<div class="jacket" data-jump="n:${secIdx}:${decIdx}:${songIdx}" title="点击定位到编辑器"><img src="${esc(src)}" alt="${esc(song.name)}" loading="lazy" onerror="this.style.display='none'"><div class="diff-badge ${diffClass}"><span class="diff-text">${esc(song.difficulty)}</span></div>${songTag}</div>`;
               }
               return `<div class="jacket" data-jump="n:${secIdx}:${decIdx}:${songIdx}" title="点击定位到编辑器" style="background:#30313b;display:flex;align-items:center;justify-content:center;font-size:8px;color:rgba(255,255,255,0.2);">${esc((song.name || '').slice(0, 4))}</div>`;
             }).join('');
@@ -97,7 +117,10 @@
       const bgImage = resolve(page.bgImage || '');
       const milthmIcon = 'res/logo.png';
       const bigRatingHTML = (isSpecial || isNewConst) ? '' : `<div class="big-rating"><span class="num">${esc(page.integer)}</span></div>`;
-      return `<div class="page${(isSpecial || isNewConst) ? ' special-page' : ''}"><div class="bg-layer"><img src="${esc(bgImage)}" alt="" onerror="this.style.display='none'"></div><div class="content"><div class="header"><div class="game-icon"><img src="${esc(milthmIcon)}" alt="Milthm" onerror="this.style.display='none'"></div><div class="header-text"><div class="logo-line"><span class="game-name">Milthm</span><span class="table-name">Chart Constant Table</span></div></div><span class="version-tag">Ver ${esc(chartData.version)}</span></div>${bigRatingHTML}${sectionsHTML}<div class="footer"><span class="credit">Made by KesoKsh. Special thanks: mkzi_nya, xyh5033 and so on.</span><span class="disclaimer">"Milthm Constant Table" is an unofficial project and has no affiliation with Milthm, Morizero, or IteraCoda.</span><span class="disclaimer">The images and constant resources come from the Milthm game itself.</span></div></div></div>`;
+      const footer = getFooter(chartData);
+      const creditHTML = footer.credit ? `<span class="credit">${esc(footer.credit)}</span>` : '';
+      const disclaimersHTML = footer.disclaimers.map(d => d ? `<span class="disclaimer">${esc(d)}</span>` : '').join('');
+      return `<div class="page${(isSpecial || isNewConst) ? ' special-page' : ''}"><div class="bg-layer"><img src="${esc(bgImage)}" alt="" onerror="this.style.display='none'"></div><div class="content"><div class="header"><div class="game-icon"><img src="${esc(milthmIcon)}" alt="Milthm" onerror="this.style.display='none'"></div><div class="header-text"><div class="logo-line"><span class="game-name">Milthm</span><span class="table-name">Chart Constant Table</span></div></div><span class="version-tag">Ver ${esc(chartData.version)}</span></div>${bigRatingHTML}${sectionsHTML}<div class="footer">${creditHTML}${disclaimersHTML}</div></div></div>`;
     }
-    return { renderPage, isUpperRange };
+    return { renderPage, isUpperRange, getFooter, DEFAULT_FOOTER };
   })();

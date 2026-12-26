@@ -77,14 +77,69 @@
   }
   .viewer-scope .jacket:hover { transform: scale(1.05); box-shadow: 0 3px 10px rgba(0,0,0,0.4); z-index: 2; }
   .viewer-scope .jacket img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* ============ 难度角标：独立组件（贴在每张曲绘的固定相对位置） ============
+     设计基准 = 参考 SVG 的原生尺寸（卡片 68.68 × 44.44），等比缩到高 14px：
+       底板  68.68 × 44.44  圆角 7.3  填充 #242434  外发光 15.55
+       竖条  left 11.06 / top 11.06 / 6.88 × 23.02  圆头  竖向渐变
+       缩写  font-size 23  左边缘 25.76  墨迹中心 = 卡片垂直中心
+     组件先按原生尺寸画出来，最后用 transform: scale(.315) 一次性缩到 14px 高，
+     再以绝对定位贴到曲绘左下角。要点：
+       · 内部坐标全是固定 px，不继承父级的 font / line-height / text-align，
+         所以逐行、逐页、预览与导出的相对位置和大小完全一致
+       · 文字以 23px 渲染后再整体缩小，避开 8~9px 小字的逐行亚像素抖动
+       · 贴片位置只由 --badge-inset 决定（距曲绘左边 / 下边），
+         想整体挪动角标，改这一个变量即可。 */
   .viewer-scope .diff-badge {
-    position: absolute; bottom: 2px; left: 2px;
-    height: 14px; padding: 0 4px; border-radius: 4px;
-    font-size: 9px; font-weight: 400; color: #E8EAF0; line-height: 14px;
-    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
-    box-shadow: 0 1px 3px rgba(0,0,0,0.4);
-    pointer-events: none; z-index: 3;
+    --badge-scale: 0.315;
+    --badge-inset: 2px;
+    position: absolute; left: var(--badge-inset); bottom: var(--badge-inset); z-index: 3;
+    width: 68.68px; height: 44.44px; margin: 0; padding: 0; border: 0;
+    box-sizing: border-box; border-radius: 7.3px;
+    overflow: hidden; background: #242434;
+    box-shadow: 0 0 15.55px rgba(36,36,52,0.4);
+    transform: scale(var(--badge-scale)); transform-origin: 0 100%;
+    font: 400 23px/1 '寒蝉全圆体', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    color: #FFFFFF; letter-spacing: 0; text-align: left; text-indent: 0;
+    pointer-events: none;
   }
+  /* 左侧竖直渐变条：= SVG 里 M2752.5 2109.5 → 2125.64 的圆头描边
+     描边宽 6.875 走 round cap，所以外框 = 起点各自外扩 3.4375：
+       left 11.06 / top 11.06 / 6.875 × 23.02（相对卡片 2738,2095） */
+  .viewer-scope .diff-badge::before {
+    content: ''; position: absolute; left: 11.06px; top: 11.06px;
+    width: 6.88px; height: 23.02px; border-radius: 3.44px;
+  }
+  /* 缩写文字：= SVG 的 font-size 23 + 共享基线 y=2125
+     左边缘 25.76（2752.5 竖条中心 → 2763.32 文字起点，差的 10.82 里含卡片内边距）
+     纵向不用基线换算，改成把行盒裁到 cap-height（字母顶→基线）后按字框中心对齐，
+     于是「字母墨迹中心」= 「卡片中心」，与字体 ascent/descent 无关，
+     任何一行、任何字号下偏移都完全一致 */
+  .viewer-scope .diff-badge .diff-text {
+    position: absolute; left: 25.76px; top: 50%;
+    display: block; white-space: nowrap;
+    font-size: 23px; line-height: 1; letter-spacing: 0;
+    transform: translateY(-50%);
+    text-shadow: 0 0.87px 1.31px rgba(0,0,0,0.4);
+  }
+  @supports (text-box-trim: trim-both) {
+    .viewer-scope .diff-badge .diff-text {
+      text-box-trim: trim-both; text-box-edge: cap alphabetic;
+    }
+  }
+  /* 深色卡片底：覆盖通用难度渐变的整块填充（特殊页 / 新定数页仍保留整块渐变） */
+  .viewer-scope .diff-badge.diff-cb,
+  .viewer-scope .diff-badge.diff-dz,
+  .viewer-scope .diff-badge.diff-sk,
+  .viewer-scope .diff-badge.diff-cl,
+  .viewer-scope .diff-badge.diff-sp {
+    background: #242434;
+  }
+  /* 左侧竖直渐变条：五档各自配色（沿用原渐变色，方向改为竖向） */
+  .viewer-scope .diff-badge.diff-cb::before { background: linear-gradient(180deg, #6F46B3, #5D70D8); }
+  .viewer-scope .diff-badge.diff-dz::before { background: linear-gradient(180deg, #A4A7B6, #95AADA); }
+  .viewer-scope .diff-badge.diff-sk::before { background: linear-gradient(180deg, #708CDE, #5D70D8); }
+  .viewer-scope .diff-badge.diff-cl::before { background: linear-gradient(180deg, #4C4C4C, #A0A0A0); }
+  .viewer-scope .diff-badge.diff-sp::before { background: linear-gradient(180deg, #A6CDA5, #6C8ED7); }
   .viewer-scope .song-tag {
     position: absolute; bottom: 2px; right: 2px;
     height: 14px; padding: 0 4px; border-radius: 4px;
@@ -93,6 +148,7 @@
     text-shadow: 0 1px 2px rgba(0,0,0,0.5);
     pointer-events: none; z-index: 3;
   }
+  /* 通用难度渐变：特殊页 special-diff-badge / 新定数页 nc-chip 共用的整块渐变填充 */
   .viewer-scope .diff-cb { background: linear-gradient(90deg, #6F46B3, #5D70D8); }
   .viewer-scope .diff-dz { background: linear-gradient(90deg, #A4A7B6, #95AADA); }
   .viewer-scope .diff-sk { background: linear-gradient(90deg, #708CDE, #B0C3E6); }

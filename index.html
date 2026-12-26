@@ -28,6 +28,7 @@
     <button class="btn" id="btn-audit">体检</button>
     <button class="btn" id="btn-snap">快照</button>
     <button class="btn" id="btn-replace">替换</button>
+    <button class="btn" id="btn-footer">页脚</button>
     <button class="btn danger" id="btn-reset">清空</button>
     <input type="file" id="file-input" accept=".json,application/json" style="display:none">
   </header>
@@ -161,6 +162,24 @@
     <div class="audit-list" id="apply-list"></div>
     <div class="modal-actions">
       <button class="btn" id="btn-apply-close">取消</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-footer">
+  <div class="modal" style="max-width:640px;">
+    <h3>页脚说明</h3>
+    <div class="tag-hint">底部说明：credit 一行 + 任意行 disclaimer，预览与导出 PNG 共用。留空的行不会显示。</div>
+    <div class="footer-edit">
+      <label class="footer-field-label" for="footer-credit">Credit（署名）</label>
+      <input type="text" class="search" id="footer-credit" placeholder="如：Made by KesoKsh. Special thanks: ...">
+      <label class="footer-field-label">Disclaimer（声明，可多行）</label>
+      <div class="footer-disc-list" id="footer-disc-list"></div>
+      <button class="btn" id="btn-footer-add">+ 添加一行声明</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn primary" id="btn-footer-save">保存</button>
+      <button class="btn" id="btn-footer-cancel">取消</button>
     </div>
   </div>
 </div>
